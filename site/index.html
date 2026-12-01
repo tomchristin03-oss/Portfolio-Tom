@@ -433,7 +433,8 @@ img.fm-nf,video.fm-nf{position:absolute;inset:0;width:100%;height:100%;object-fi
 .hb.hb-gpu .hb-c{position:absolute;left:0;top:0;bottom:0;width:var(--BW,55vw);flex:none;will-change:transform,clip-path;contain:layout paint style}
 .hb.hb-gpu .hb-m img,.hb.hb-gpu .hb-m video{left:0;width:100%;transform:none}
 .hb.hb-gpu .hb-i{right:auto;width:calc(var(--IW,55vw) - var(--tf,32px) * 1.12 - 28px)}
-html,body{overscroll-behavior:none}
+/* Safari (Mac) : un overscroll-behavior vertical sur la page bloque la molette / le trackpad sur l'accueil — on ne garde que l'horizontal */
+html,body{overscroll-behavior-x:none}
 /* une fois l'image arrivée, plus de fond gris derrière : les PNG détourés restent sur blanc */
 .hb-c.is-ld,.ibr-m.is-ld,.hh-m.is-ld,.hxm.gbox.is-ld,.vwm.gbox.is-ld{background:transparent}
 
@@ -637,7 +638,7 @@ html,body{overscroll-behavior:none}
 .ibr-d{color:#fff;background:#0A0A0A;border-radius:3px;padding:.12em .3em .08em;justify-self:start;text-overflow:ellipsis}
 .ibr-d:empty{display:none}
 .ib.moved .ib-cue{opacity:0}
-html,body{overscroll-behavior-y:none}
+
 
 /* mobile : bandes animées par transformations (fluide sur iPhone) */
 .ib.ib-gpu .ibr{position:absolute;left:0;right:0;top:0;height:var(--BH,50vh);flex:none;will-change:transform,clip-path;contain:layout paint style;transform:translate3d(0,0,0)}
