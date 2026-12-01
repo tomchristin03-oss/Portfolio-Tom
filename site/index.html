@@ -1078,8 +1078,8 @@ function placeholders(scope){
     if (el._ph) return; el._ph = 1;
     var id = idFromUrl(el.getAttribute('src')); if (!id) return;
     if (el.tagName === 'VIDEO') {
+      /* vidéos : jamais d'aperçu flou, directement leur vraie première image (préchargée au démarrage) */
       if (POSTERS[id] && !el.getAttribute('poster')) el.setAttribute('poster', POSTERS[id]);
-      if (LQIP[id]) { el.style.backgroundImage = 'url("' + LQIP[id] + '")'; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = el.style.objectPosition || '50% 50%'; }
       return;
     }
     if (el.complete && el.naturalWidth) return;
@@ -1098,7 +1098,30 @@ function prefetch(list, front){
 }
 function projectImages(p, max){
   var a = []; if (p.cover) a.push(p.cover); p.gallery.forEach(function(m){ a.push(m); (m.swap || []).forEach(function(s){ a.push(s); }); });
-  return a.filter(function(m){ return m.kind !== 'video'; }).slice(0, max || 99).map(function(m){ return srcFor(m); });
+  return a.slice(0, max || 99).map(function(m){ return m.kind === 'video' ? POSTERS[idOf(m.src)] : srcFor(m); }).filter(Boolean);
+}
+/* version publique : les premières images de toutes les vidéos partent tout de suite (léger, ~60 Ko chacune) ;
+   sur ordi, les vidéos de l'accueil se mettent ensuite en mémoire une par une, pour démarrer net à l'ouverture d'une bande */
+function warmPosters(){
+  if (!PUBLIC || warmPosters.done) return; warmPosters.done = 1;
+  var first = [], rest = [];
+  visibleProjects().forEach(function(p){
+    var a = []; if (p.cover) a.push(p.cover); (p.gallery || []).forEach(function(m){ a.push(m); });
+    a.forEach(function(m, k){ var u = m && m.kind === 'video' && POSTERS[idOf(m.src)]; if (u) (k === 0 ? first : rest).push(u); });
+  });
+  prefetch(first, true); prefetch(rest);
+}
+function warmVideos(){
+  if (!PUBLIC || !FINE || warmVideos.done) return; warmVideos.done = 1;
+  var c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+  var vs = Array.prototype.slice.call(app.querySelectorAll('#travaux video'));
+  (function next(){
+    var v = vs.shift(); if (!v) return;
+    if (!v.isConnected || v.readyState >= 3 || v.getAttribute('preload') === 'auto') return next();
+    var ok = 0, go = function(){ if (ok) return; ok = 1; setTimeout(next, 150); };
+    v.addEventListener('canplaythrough', go, {once:true}); v.addEventListener('error', go, {once:true}); setTimeout(go, 8000);
+    v.preload = 'auto'; if (v.paused && v.networkState !== 2) { try { v.load(); } catch (e) { go(); } }
+  })();
 }
 function prefetchAll(){
   if (!PUBLIC || prefetchAll.done) return; prefetchAll.done = 1;
@@ -2981,7 +3004,8 @@ function render(){
   fitGiant(); equalizeRows(); setupReveal(); setupGalReveal(); updateScroll(); updateBands(); ringFront = -1; updateRing(); ringStart(); stripHover = null; stripAuto = null; stripCycle(null); updateStrips(); popStop(); hlAct = null; setupHomeList(); updateHomeList(); ibTrailClear(); updateIB(); hbWas = hbWide(); updateHB(); setupSwap(); setupHX(); setupHH(); var htr2 = app.querySelector('.hh-track'); if (htr2 && htrScroll && cat === hhLastCat) { htr2.scrollLeft = htrScroll; hhState(); } hhLastCat = cat; setupVW(); root.classList.toggle('has-sheet', !!(openId || aboutOpen)); var trk2 = app.querySelector('.hx-track'); if (trk2 && trkScroll && sameSheet) { trk2.scrollLeft = trkScroll; hxState(); } fitTesters(); fxMount();
 
   Array.prototype.forEach.call(app.querySelectorAll('img'), function(im){ if (im.complete && im.naturalWidth) markLoaded(im); });
-  placeholders(); if (window.addEventListener && document.readyState === 'complete') prefetchAll(); else window.addEventListener('load', prefetchAll, {once:true});
+  placeholders(); warmPosters();
+  if (window.addEventListener && document.readyState === 'complete') { prefetchAll(); setTimeout(warmVideos, 1200); } else window.addEventListener('load', function(){ prefetchAll(); setTimeout(warmVideos, 1200); }, {once:true});
 }
 /* lignes de galerie à hauteur égale : on ajuste le recadrage (--fr) pour aligner les bas d'images */
 function equalizeRows(){
