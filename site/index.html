@@ -1079,7 +1079,12 @@ function placeholders(scope){
     var id = idFromUrl(el.getAttribute('src')); if (!id) return;
     if (el.tagName === 'VIDEO') {
       /* vidéos : jamais d'aperçu flou, directement leur vraie première image (préchargée au démarrage) */
-      if (POSTERS[id] && !el.getAttribute('poster')) el.setAttribute('poster', POSTERS[id]);
+      if (POSTERS[id]) {
+        if (!el.getAttribute('poster')) el.setAttribute('poster', POSTERS[id]);
+        /* la même image nette posée aussi en fond de la vidéo : certains navigateurs (Safari) n'affichent pas toujours l'image d'attente, on ne voit donc jamais de case vide */
+        el.style.backgroundImage = 'url("' + POSTERS[id] + '")'; el.style.backgroundSize = 'cover'; el.style.backgroundRepeat = 'no-repeat';
+        el.style.backgroundPosition = el.style.objectPosition || '50% 50%';
+      }
       return;
     }
     if (el.complete && el.naturalWidth) return;
